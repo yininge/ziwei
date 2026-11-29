@@ -6,7 +6,7 @@ import { createEngine, timeIndexOf, visibleStars, visibleFlowStars, decadalOrder
 
 globalThis.self ??= globalThis;
 const iztro = createRequire(import.meta.url)('../vendor/iztro.min.js');
-const { chart, decadalOverlay, yearlyOverlay } = createEngine(iztro);
+const { chart, decadalOverlay, yearlyOverlay, monthlyOverlay, dailyOverlay } = createEngine(iztro);
 const golden = (n) => JSON.parse(readFileSync(new URL(`./golden/${n}.json`, import.meta.url)));
 const label = (s) => s.name + (s.brightness || '') + (s.mutagen || '');
 const gLabel = (s) => s.name + (s.brightness || '') + (s.mutagens || []).join('');
@@ -110,4 +110,36 @@ test('decadalOrderForYear', () => {
   assert.equal(decadalOrderForYear(c, 1995), 1);
   assert.equal(decadalOrderForYear(c, 2027), 5);
   assert.equal(decadalOrderForYear(c, 1985), null);
+});
+
+// 以下鎖定 iztro 行為，待文墨天機截圖驗證（不是老師或文墨驗過的 golden）
+const c85 = () => chart({ calendar: 'solar', date: '1985-03-20', time: '14:00', gender: 'M', fixLeap: true });
+
+test('流月：2026 正月庚寅、十二月辛丑、二月 29 天', () => {
+  const c = c85();
+  const m1 = monthlyOverlay(c, 2026, 1);
+  assert.equal(m1.stem + m1.branch, '庚寅');
+  assert.equal(m1.label, '正月');
+  assert.equal(m1.solarStart, '2026-02-17');
+  const m12 = monthlyOverlay(c, 2026, 12);
+  assert.equal(m12.stem + m12.branch, '辛丑');
+  assert.equal(monthlyOverlay(c, 2026, 2).days, 29);
+  assert.throws(() => monthlyOverlay(c, 2026, 13));
+});
+
+test('流日：2026 正月初一壬戌、國曆 2026-02-17；二月三十 throw', () => {
+  const c = c85();
+  const d = dailyOverlay(c, 2026, 1, 1);
+  assert.equal(d.stem + d.branch, '壬戌');
+  assert.equal(d.solarDate, '2026-02-17');
+  assert.equal(d.label, '初一');
+  assert.throws(() => dailyOverlay(c, 2026, 2, 30));
+});
+
+test('流月流日流曜白名單與 memo', () => {
+  const c = c85();
+  assert.deepEqual(visibleFlowStars(['月祿', '月曲', '月喜'], 'monthly'), ['月祿', '月喜']);
+  assert.deepEqual(visibleFlowStars(['日祿', '日曲'], 'daily'), ['日祿']);
+  assert.equal(monthlyOverlay(c, 2026, 3), monthlyOverlay(c, 2026, 3));
+  assert.equal(dailyOverlay(c, 2026, 3, 5), dailyOverlay(c, 2026, 3, 5));
 });

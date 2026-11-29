@@ -1,4 +1,4 @@
-import { visibleStars, visibleFlowStars, decadalOrderForYear } from './engine.js';
+import { visibleStars, visibleFlowStars, decadalOrderForYear, LUNAR_MONTHS, LUNAR_DAYS } from './engine.js';
 import { GRID } from './layout.js';
 import { search, linksOf, consultationsOf, findPerson, relationSuggestions, allTags, filterByTag } from './model.js';
 
@@ -14,7 +14,7 @@ const relatedOf = (i) => [(i + 8) % 12, (i + 4) % 12, (i + 6) % 12];
 
 // 疊盤資料；某年排不出來（例如早於出生）就當沒疊，不讓整頁畫不出來
 function overlaysOf(board, state) {
-  const o = { d: null, y: null, showAll: !!state.showAllFlow };
+  const o = { d: null, y: null, m: null, dd: null, showAll: !!state.showAllFlow };
   const c = board.chart;
   if (!c) return o;
   try {
@@ -23,10 +23,16 @@ function overlaysOf(board, state) {
   try {
     if (board.year) o.y = state.engine.yearlyOverlay(c, board.year);
   } catch { /* 略過 */ }
+  try {
+    if (board.year && board.month) o.m = state.engine.monthlyOverlay(c, board.year, board.month);
+  } catch { /* 略過 */ }
+  try {
+    if (board.year && board.month && board.day) o.dd = state.engine.dailyOverlay(c, board.year, board.month, board.day);
+  } catch { /* 略過 */ }
   return o;
 }
 
-// 星柱：星名直排兩字，下面接亮度、再往下疊四化（本命→大限→流年）
+// 星柱：星名直排兩字，下面接亮度、再往下疊四化（本命→大限→流年→流月→流日）
 function starHtml(s, o) {
   const bright = s.brightness ? `<span class="bright">${esc(s.brightness)}</span>` : '';
   const badge = s.mutagen ? `<span class="hua natal">${esc(s.mutagen)}</span>` : '';
@@ -34,8 +40,12 @@ function starHtml(s, o) {
   const yi = o.y ? o.y.mutagen.indexOf(s.name) : -1;
   const dBadge = di >= 0 ? `<span class="hua dec">${MUT[di]}</span>` : '';
   const yBadge = yi >= 0 ? `<span class="hua year">${MUT[yi]}</span>` : '';
+  const mi = o.m ? o.m.mutagen.indexOf(s.name) : -1;
+  const ddi = o.dd ? o.dd.mutagen.indexOf(s.name) : -1;
+  const mBadge = mi >= 0 ? `<span class="hua month">${MUT[mi]}</span>` : '';
+  const ddBadge = ddi >= 0 ? `<span class="hua day">${MUT[ddi]}</span>` : '';
   const kind = s.type === 'major' ? 'major' : s.type === 'adjective' ? 'adj' : 'minor';
-  return `<span class="star ${kind}"><span class="sname">${esc(s.name)}</span>${bright}${badge}${dBadge}${yBadge}</span>`;
+  return `<span class="star ${kind}"><span class="sname">${esc(s.name)}</span>${bright}${badge}${dBadge}${yBadge}${mBadge}${ddBadge}</span>`;
 }
 
 const flowCols = (names, cls) => names.map((n) => `<span class="fs ${cls}">${esc(n)}</span>`).join('');
@@ -48,12 +58,18 @@ function palaceHtml(p, o, bi, selected) {
   const body = p.isBody ? '<span class="body-tag">|身</span>' : '';
   const df = o.d ? visibleFlowStars(o.d.stars[i], 'decadal', { showAll: o.showAll }) : [];
   const yf = o.y ? visibleFlowStars(o.y.stars[i], 'yearly', { showAll: o.showAll }) : [];
-  // 流曜：流年藍在前、大限綠在後（文墨「年馬 年鉞 大昌」）
-  const flows = df.length || yf.length ? `<div class="flows">${flowCols(yf, 'f-y')}${flowCols(df, 'f-d')}</div>` : '';
+  const mf = o.m ? visibleFlowStars(o.m.stars[i], 'monthly', { showAll: o.showAll }) : [];
+  const ddf = o.dd ? visibleFlowStars(o.dd.stars[i], 'daily', { showAll: o.showAll }) : [];
+  // 流曜：日 → 月 → 年 → 大（新的層在前，文墨「年馬 年鉞 大昌」）
+  const flows = ddf.length || mf.length || yf.length || df.length
+    ? `<div class="flows">${flowCols(ddf, 'f-dd')}${flowCols(mf, 'f-m')}${flowCols(yf, 'f-y')}${flowCols(df, 'f-d')}</div>` : '';
   const dn = o.d?.shortNames[i];
   const yn = o.y?.shortNames[i];
-  const tags = `${yn === '流命' ? '<span class="ptag f-y">流年命宮</span>' : ''}${dn === '大命' ? '<span class="ptag f-d">大限命宮</span>' : ''}`;
-  const shorts = dn || yn ? `<div class="ovn">${yn ? `<span class="f-y">${esc(yn)}</span>` : ''}${dn ? `<span class="f-d">${esc(dn)}</span>` : ''}</div>` : '';
+  const mn = o.m?.shortNames[i];
+  const ddn = o.dd?.shortNames[i];
+  const tags = `${ddn === '日命' ? '<span class="ptag f-dd">流日命宮</span>' : ''}${mn === '月命' ? '<span class="ptag f-m">流月命宮</span>' : ''}${yn === '流命' ? '<span class="ptag f-y">流年命宮</span>' : ''}${dn === '大命' ? '<span class="ptag f-d">大限命宮</span>' : ''}`;
+  const shortList = [[ddn, 'f-dd'], [mn, 'f-m'], [yn, 'f-y'], [dn, 'f-d']].filter(([n]) => n);
+  const shorts = shortList.length ? `<div class="ovn">${shortList.map(([n, k]) => `<span class="${k}">${esc(n)}</span>`).join('')}</div>` : '';
   const cls = [
     'palace',
     p.name === '命宮' ? 'is-life' : '',
@@ -132,6 +148,8 @@ function summaryText(o, board) {
   const parts = [];
   if (o.d) parts.push(`${NUM[board.decadalOrder - 1] || ''}限 ${o.d.stem}${o.d.branch} ${o.d.range[0]}–${o.d.range[1]}`);
   if (o.y) parts.push(`${o.y.year} ${o.y.stem}${o.y.branch} 虛${o.y.nominalAge}`);
+  if (o.m) parts.push(`${o.m.label} ${o.m.stem}${o.m.branch}`);
+  if (o.dd) parts.push(`${o.dd.label} ${o.dd.stem}${o.dd.branch}`);
   return parts.length ? parts.join(' · ') : '本命';
 }
 
@@ -180,9 +198,38 @@ function controlsHtml(board, state, bi) {
     return `<button type="button" class="cbtn${board.year === yr ? ' on' : ''}${yr === thisYear() ? ' now' : ''}" data-action="year" data-board="${bi}" data-year="${yr}" aria-pressed="${board.year === yr}">
 <span>${yr} ${esc(gz)}</span><span>${esc(age)}</span></button>`;
   }).join('');
+  const eng = state.engine;
+  const now = today();
+  const rows = [];
+  if (board.year) {
+    const ty = board.year === thisYear();
+    const mRow = [];
+    let days = 30;
+    for (let m = 1; m <= 12; m++) {
+      let mo;
+      try { mo = eng.monthlyOverlay(c, board.year, m); } catch { continue; }
+      const isNow = ty && eng.lunarToSolar(board.year, m, 1) <= now && now <= eng.lunarToSolar(board.year, m, mo.days);
+      if (board.month === m) days = mo.days;
+      mRow.push(`<button type="button" class="cbtn${board.month === m ? ' on' : ''}${isNow ? ' now' : ''}" data-action="month" data-board="${bi}" data-month="${m}" aria-pressed="${board.month === m}">
+<span>${mo.label}</span><span>${esc(mo.stem + mo.branch)}</span></button>`);
+    }
+    rows.push(`<div class="crow m12"><span class="rlab">流月</span>${mRow.join('')}</div>`);
+    if (board.month) {
+      const dRow2 = [];
+      for (let d = 1; d <= days; d++) {
+        let dd;
+        try { dd = eng.dailyOverlay(c, board.year, board.month, d); } catch { continue; }
+        const isNow = ty && dd.solarDate === now;
+        dRow2.push(`<button type="button" class="cbtn${board.day === d ? ' on' : ''}${isNow ? ' now' : ''}" data-action="day" data-board="${bi}" data-day="${d}" aria-pressed="${board.day === d}">
+<span>${LUNAR_DAYS[d - 1]}</span><span>${esc(dd.stem + dd.branch)}</span></button>`);
+      }
+      rows.push(`<div class="crow dd30"><span class="rlab">流日</span>${dRow2.join('')}</div>`);
+    }
+  }
   return `<div class="ctrl">
   <div class="crow d12"><span class="rlab">大限</span>${dRow}</div>
   <div class="crow y10"><span class="rlab">流年</span>${yRow}</div>
+  ${rows.join('\n  ')}
   <div class="cfoot"><label class="chk"><input type="checkbox" data-action="showflow"${state.showAllFlow ? ' checked' : ''}> 顯示全部流曜</label></div>
 </div>`;
 }
@@ -379,6 +426,8 @@ function viewSummary(v, chart) {
     parts.push(`${NUM[v.decadalOrder - 1]}限${d ? ` ${d.stem}${d.branch}` : ''}`);
   }
   if (v?.year) parts.push(String(v.year));
+  if (v?.year && v?.month) parts.push(LUNAR_MONTHS[v.month - 1]);
+  if (v?.year && v?.month && v?.day) parts.push(LUNAR_DAYS[v.day - 1]);
   if (v?.palace != null && chart?.palaces[v.palace]) parts.push(chart.palaces[v.palace].name);
   return parts.join(' · ');
 }

@@ -62,7 +62,7 @@ const draftOf = (p) => ({
 });
 
 const blankBoard = (personId, draft) => ({
-  personId, draft, chart: null, decadalOrder: null, year: null, selectedPalace: null,
+  personId, draft, chart: null, decadalOrder: null, year: null, month: null, day: null, selectedPalace: null,
 });
 const A = () => state.boards[0];
 
@@ -186,9 +186,11 @@ function boardOf(id) {
 }
 
 function overlaysOf(b) {
-  const o = { d: null, y: null };
+  const o = { d: null, y: null, m: null, dd: null };
   try { if (b.decadalOrder) o.d = engine.decadalOverlay(b.chart, b.decadalOrder); } catch { /* 略過 */ }
   try { if (b.year) o.y = engine.yearlyOverlay(b.chart, b.year); } catch { /* 略過 */ }
+  try { if (b.year && b.month) o.m = engine.monthlyOverlay(b.chart, b.year, b.month); } catch { /* 略過 */ }
+  try { if (b.year && b.month && b.day) o.dd = engine.dailyOverlay(b.chart, b.year, b.month, b.day); } catch { /* 略過 */ }
   return o;
 }
 
@@ -283,8 +285,30 @@ const actions = {
     const b = boardEl(el);
     const y = Number(el.dataset.year);
     const next = b.year === y ? null : y;
-    if (state.view === 'compare' && state.compare.syncYear) state.boards.forEach((x) => (x.year = next));
-    else b.year = next;
+    const set = (x) => {
+      x.year = next;
+      x.day = null; // 換年保留月、清日；取消選年連月一起清
+      if (next == null) x.month = null;
+    };
+    if (state.view === 'compare' && state.compare.syncYear) state.boards.forEach(set);
+    else set(b);
+    draw();
+  },
+  month: (el) => {
+    const b = boardEl(el);
+    const m = Number(el.dataset.month);
+    const next = b.month === m ? null : m;
+    const set = (x) => { x.month = next; x.day = null; };
+    if (state.view === 'compare' && state.compare.syncYear) state.boards.forEach(set);
+    else set(b);
+    draw();
+  },
+  day: (el) => {
+    const b = boardEl(el);
+    const d = Number(el.dataset.day);
+    const next = b.day === d ? null : d;
+    if (state.view === 'compare' && state.compare.syncYear) state.boards.forEach((x) => (x.day = next));
+    else b.day = next;
     draw();
   },
   showflow: (el) => {
@@ -320,7 +344,7 @@ const actions = {
       const o = overlaysOf(b);
       const today = stamp();
       const svg = boardSvg({
-        chart: b.chart, input: b.draft, decadal: o.d, yearly: o.y, selectedPalace: b.selectedPalace,
+        chart: b.chart, input: b.draft, decadal: o.d, yearly: o.y, monthly: o.m, daily: o.dd, selectedPalace: b.selectedPalace,
         showAllFlow: state.showAllFlow, hideBirth: state.hideBirth, colors, size: 1600, today,
       });
       const blob = await svgToPngBlob(svg, 1600);
@@ -341,7 +365,7 @@ const actions = {
   },
   compare: (el) => {
     if (!state.selectedId || !findPerson(state.doc, el.dataset.id)) return;
-    Object.assign(A(), { decadalOrder: null, year: null, selectedPalace: null });
+    Object.assign(A(), { decadalOrder: null, year: null, month: null, day: null, selectedPalace: null });
     state.boards = [A(), boardOf(el.dataset.id)];
     state.compare.side = 0;
     state.view = 'compare';
@@ -358,6 +382,8 @@ const actions = {
     Object.assign(A(), {
       decadalOrder: c.view?.decadalOrder ?? null,
       year: c.view?.year ?? null,
+      month: c.view?.month ?? null,
+      day: c.view?.day ?? null,
       selectedPalace: c.view?.palace ?? null,
     });
     draw();
@@ -488,7 +514,7 @@ const forms = {
       state.error = '問題或分析至少填一項';
       return draw();
     }
-    const c = { id: crypto.randomUUID(), date: v.date, question: v.question.trim(), analysis: v.analysis.trim(), view: { decadalOrder: A().decadalOrder, year: A().year, palace: A().selectedPalace }, with: v.with };
+    const c = { id: crypto.randomUUID(), date: v.date, question: v.question.trim(), analysis: v.analysis.trim(), view: { decadalOrder: A().decadalOrder, year: A().year, month: A().month, day: A().day, palace: A().selectedPalace }, with: v.with };
     commit(withPerson((p) => ({ ...p, consultations: [...p.consultations, c] })), () => {
       state.forms.consult = {};
     });

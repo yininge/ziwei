@@ -11,7 +11,7 @@ const engine = createEngine(iztro);
 
 const draft = { name: '甲', gender: 'M', calendar: 'solar', date: '1985-03-20', time: '14:00', leap: false, fixLeap: true, timeCertainty: 'exact', tagsText: '' };
 const board = (over = {}) => {
-  const b = { personId: null, draft, chart: null, decadalOrder: null, year: null, selectedPalace: null, ...over };
+  const b = { personId: null, draft, chart: null, decadalOrder: null, year: null, month: null, day: null, selectedPalace: null, ...over };
   b.chart = engine.chart(draft);
   return b;
 };
@@ -103,4 +103,18 @@ test('盤上工具列；新增模式有排盤鈕；刪除在命盤資訊 tab', (
   assert.ok(s2.includes('刪除這張命盤') && s2.includes('data-action="delete"'));
   assert.ok(!html({ view: 'chart', boards: [board()], ...saved(), formOpen: false, panelTab: 'links' }).includes('刪除這張命盤'));
   assert.ok(out.includes('<span class="rlab">大限</span>') && out.includes('<span class="rlab">流年</span>'));
+});
+
+test('流月流日按鈕逐層展開', () => {
+  const none = html({ view: 'chart', boards: [board()] });
+  assert.ok(!none.includes('data-action="month"'));
+  const y = html({ view: 'chart', boards: [board({ year: 2026 })] });
+  assert.equal((y.match(/data-action="month"/g) || []).length, 12);
+  assert.ok(!y.includes('data-action="day"'));
+  const m = html({ view: 'chart', boards: [board({ year: 2026, month: 2 })] });
+  assert.equal((m.match(/data-action="day"/g) || []).length, 29);
+  const d = html({ view: 'chart', boards: [board({ year: 2026, month: 1, day: 5 })] });
+  assert.equal((d.match(/data-action="day"/g) || []).length, 30);
+  assert.ok(d.includes('流月命宮') && d.includes('流日命宮'));
+  assert.ok(d.includes('正月 庚寅 · 初五'));
 });

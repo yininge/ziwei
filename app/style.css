@@ -17,6 +17,8 @@
   --c-adj: #4a6f9c;     /* 雜曜（紅鸞天喜），和流年藍分開 */
   --c-dec: #1b7d46;     /* 大限層 */
   --c-year: #1f5fbf;    /* 流年層 */
+  --c-month: #0f7f8a;   /* 流月層（暫定，待文墨天機截圖對色） */
+  --c-day: #c2651a;     /* 流日層（暫定，待文墨天機截圖對色） */
   --danger: #a1271b;    /* 刪除、錯誤 */
   --on-color: #ffffff;  /* 壓在層色上的字 */
   /* 四柱五行色（中宮） */
@@ -79,7 +81,7 @@ main { width: min(100vw - 32px, 920px); margin: 0 auto; padding: 8px 0 40px; }
   display: flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; margin-block-start: 0.15em;
   color: var(--on-color); font-size: 0.72em; line-height: 1; border-radius: 2px;
 }
-.hua.natal { background: var(--c-natal); } .hua.dec { background: var(--c-dec); } .hua.year { background: var(--c-year); }
+.hua.natal { background: var(--c-natal); } .hua.dec { background: var(--c-dec); } .hua.year { background: var(--c-year); } .hua.month { background: var(--c-month); } .hua.day { background: var(--c-day); }
 
 /* 下區：左（預留給十二神）／中（流曜、疊盤宮名）／右（宮名、干支） */
 .foot { flex: none; display: flex; align-items: flex-end; padding: 0 calc(var(--b) * 0.008) calc(var(--b) * 0.006); min-width: 0; }
@@ -226,7 +228,11 @@ main.chart-view { width: min(100vw - 32px, 1600px); }
   .chart-layout > .ctrl .cbtn { height: 40px; justify-content: center; font-size: 13px; }
   .chart-layout > .ctrl .cbtn:not(.dbtn) span:nth-child(2), .chart-layout > .ctrl .dbtn .rng { font-size: 12px; }
   .chart-layout > .ctrl .cfoot { margin: 4px 0 2px; font-size: 13px; }
+  .chart-layout > .ctrl .crow.m12 { grid-template-columns: 24px repeat(6, 1fr); }
+  .chart-layout > .ctrl .crow.dd30 { grid-template-columns: 24px repeat(10, 1fr); }
   .chart-layout .rlab { grid-row: 1 / span 2; }
+  .chart-layout .crow.m12 .rlab { grid-row: 1 / span 2; }
+  .chart-layout .crow.dd30 .rlab { grid-row: 1 / span 3; }
 }
 @media (max-width: 700px) {
   .topbar .title { font-size: 18px; }
@@ -241,7 +247,7 @@ main.chart-view { width: min(100vw - 32px, 1600px); }
 .palace.sel { background: var(--sel); box-shadow: inset 0 0 0 2px var(--sel-edge); }
 .tri { margin: calc(var(--b) * 0.012) 0 0; font-size: max(10px, calc(var(--b) * 0.02)); color: var(--ink); }
 
-.f-d { color: var(--c-dec); } .f-y { color: var(--c-year); }
+.f-d { color: var(--c-dec); } .f-y { color: var(--c-year); } .f-m { color: var(--c-month); } .f-dd { color: var(--c-day); }
 .flows { display: flex; justify-content: flex-end; gap: calc(var(--b) * 0.004); align-self: flex-end; }
 .fs { writing-mode: vertical-rl; text-orientation: upright; font-size: max(9px, calc(var(--b) * 0.02)); line-height: 1.05; letter-spacing: -0.04em; }
 .ptags { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; margin-top: calc(var(--b) * 0.004); }
@@ -256,7 +262,7 @@ main.chart-view { width: min(100vw - 32px, 1600px); }
 .tri { margin: calc(var(--b) * 0.012) 0 0; font-size: max(10px, calc(var(--b) * 0.02)); color: var(--ink); }
 
 .flows { display: flex; flex-wrap: wrap; gap: 0 0.5em; padding: 0 calc(var(--b) * 0.012); font-size: max(10px, calc(var(--b) * 0.018)); line-height: 1.3; }
-.f-d { color: var(--c-dec); } .f-y { color: var(--c-year); }
+.f-d { color: var(--c-dec); } .f-y { color: var(--c-year); } .f-m { color: var(--c-month); } .f-dd { color: var(--c-day); }
 .ovn { display: block; font-size: max(10px, calc(var(--b) * 0.016)); line-height: 1.2; }
 .ovn span + span { margin-left: 0.4em; }
 .ptags { position: absolute; top: calc(var(--b) * 0.006); right: calc(var(--b) * 0.006); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
@@ -268,6 +274,9 @@ main.chart-view { width: min(100vw - 32px, 1600px); }
 .crow { display: grid; gap: 2px; margin-bottom: 2px; }
 .crow.d12 { grid-template-columns: 24px repeat(12, 1fr); }
 .crow.y10 { grid-template-columns: 24px repeat(10, 1fr); }
+.crow.m12 { grid-template-columns: 24px repeat(12, 1fr); }
+.crow.dd30 { grid-template-columns: 24px repeat(10, 1fr); }
+.crow.m12 .rlab { grid-row: 1; } .crow.dd30 .rlab { grid-row: 1 / span 3; }
 .rlab { grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--ink-3); writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 0.05em; }
 .cbtn {
   display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 2px 0 3px; line-height: 1.25;
@@ -284,9 +293,13 @@ main.chart-view { width: min(100vw - 32px, 1600px); }
 .cbtn.on, .cbtn.on .rng, .cbtn.on span:nth-child(2) { color: var(--on-color); }
 [data-action="decadal"].on { background: var(--c-dec); }
 [data-action="year"].on { background: var(--c-year); }
+[data-action="month"].on { background: var(--c-month); }
+[data-action="day"].on { background: var(--c-day); }
 /* 「今」：按鈕底部 2px 色線，不另佔一行 */
 [data-action="decadal"].now { box-shadow: inset 0 -2px 0 var(--c-dec); }
 [data-action="year"].now { box-shadow: inset 0 -2px 0 var(--c-year); }
+[data-action="month"].now { box-shadow: inset 0 -2px 0 var(--c-month); }
+[data-action="day"].now { box-shadow: inset 0 -2px 0 var(--c-day); }
 .cbtn.on.now { box-shadow: inset 0 -2px 0 var(--on-color); }
 .cfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 
@@ -349,6 +362,14 @@ main.compare-view { width: min(100vw - 32px, 920px); }
   .crow.y10 { grid-template-columns: 24px repeat(5, 1fr); }
   .crow.d12 { grid-template-columns: 24px repeat(6, 1fr); }
   .rlab { grid-row: 1 / span 2; }
+  .crow.m12 { grid-template-columns: 24px repeat(6, 1fr); }
+  .crow.dd30 { grid-template-columns: 24px repeat(10, 1fr); }
+  .crow.dd30 .rlab { grid-row: 1 / span 3; }
+  /* 三層疊盤宮名（日／月／流）放不下一行時換行，不要把本命宮名擠出格子 */
+  .fm { min-width: 0; }
+  .fr { flex: none; }
+  .ovn { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 0.4em; }
+  .ovn span + span { margin-left: 0; }
   .dbtn { grid-template-columns: auto; grid-template-areas: "lim" "dgz"; }
   .dbtn .rng { display: none; }
   .lib .topbar { flex-wrap: wrap; }

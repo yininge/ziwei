@@ -2,7 +2,15 @@
 export const FLOW_WHITELIST = {
   decadal: ['運祿', '運羊', '運陀'],
   yearly: ['流祿', '流羊', '流陀', '流鸞', '流喜'],
+  monthly: ['月祿', '月羊', '月陀', '月鸞', '月喜'],
+  daily: ['日祿', '日羊', '日陀', '日鸞', '日喜'],
 };
+export const LUNAR_MONTHS = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+export const LUNAR_DAYS = [
+  '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+  '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+  '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十',
+];
 export const VISIBLE_ADJECTIVE_STARS = ['紅鸞', '天喜'];
 export const SHORT_PALACE = {
   命宮: '命', 兄弟: '兄', 夫妻: '夫', 子女: '子', 財帛: '財', 疾厄: '疾',
@@ -107,6 +115,8 @@ export function createEngine(iztro) {
     };
     // 保留 iztro astrolabe 供疊盤用；不可列舉，避免 deepEqual / JSON 帶出
     Object.defineProperty(c, '_raw', { value: a, enumerable: false });
+    // 流月流日的 memo（byLunar ≈16ms、horoscope ≈7ms，按鈕列每次 draw 都會問）
+    Object.defineProperty(c, '_memo', { value: new Map(), enumerable: false });
     return c;
   }
 
@@ -140,5 +150,50 @@ export function createEngine(iztro) {
     };
   }
 
-  return { chart, decadalOverlay, yearlyOverlay };
+  const memo = (c, key, fn) => {
+    if (!c._memo.has(key)) c._memo.set(key, fn());
+    return c._memo.get(key);
+  };
+
+  // 農曆 → 國曆 'YYYY-MM-DD'；無效日期回 null。
+  // 刻意簡化：不處理閏月（iztro 把閏月的流月當本月算，干支相同，所以只列 12 個月）。
+  const solarPad = (s) => s.split('-').map((v, i) => (i ? v.padStart(2, '0') : v)).join('-');
+  function lunarToSolar(year, month, day) {
+    try {
+      return solarPad(iztro.astro.byLunar(`${year}-${month}-${day}`, 0, '男', false, true, 'zh-TW').solarDate);
+    } catch {
+      return null;
+    }
+  }
+
+  const daysIn = (c, year, month) =>
+    memo(c, `days:${year}:${month}`, () => (lunarToSolar(year, month, 30) ? 30 : 29));
+
+  function monthlyOverlay(c, year, month) {
+    if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error(`invalid lunar month: ${month}`);
+    return memo(c, `m:${year}:${month}`, () => {
+      const solar = lunarToSolar(year, month, 1);
+      if (!solar) throw new Error(`invalid lunar date: ${year}-${month}-1`);
+      const h = c._raw.horoscope(solar, 0); // timeIndex 固定 0，避免晚子時把流日干支推到隔天
+      return {
+        year, month, label: LUNAR_MONTHS[month - 1], stem: h.monthly.heavenlyStem, branch: h.monthly.earthlyBranch,
+        solarStart: solar, days: daysIn(c, year, month), ...overlayBase(h.monthly, '月'),
+      };
+    });
+  }
+
+  function dailyOverlay(c, year, month, day) {
+    if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error(`invalid lunar month: ${month}`);
+    if (!Number.isInteger(day) || day < 1 || day > daysIn(c, year, month)) throw new Error(`invalid lunar day: ${year}-${month}-${day}`);
+    return memo(c, `d:${year}:${month}:${day}`, () => {
+      const solar = lunarToSolar(year, month, day);
+      const h = c._raw.horoscope(solar, 0);
+      return {
+        year, month, day, label: LUNAR_DAYS[day - 1], stem: h.daily.heavenlyStem, branch: h.daily.earthlyBranch,
+        solarDate: solar, ...overlayBase(h.daily, '日'),
+      };
+    });
+  }
+
+  return { chart, decadalOverlay, yearlyOverlay, monthlyOverlay, dailyOverlay, lunarToSolar };
 }

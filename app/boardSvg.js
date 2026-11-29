@@ -6,7 +6,7 @@ import { GRID } from './layout.js';
 
 // 值對應 style.css :root（B 冷白 token）
 export const DEFAULT_COLORS = {
-  cMajor: '#c62828', cMinor: '#7b2fa0', cAdj: '#4a6f9c', cNatal: '#c62828', cDec: '#1b7d46', cYear: '#1f5fbf',
+  cMajor: '#c62828', cMinor: '#7b2fa0', cAdj: '#4a6f9c', cNatal: '#c62828', cDec: '#1b7d46', cYear: '#1f5fbf', cMonth: '#0f7f8a', cDay: '#c2651a',
   cell: '#ffffff', center: '#f7f8fa', grid: '#c9ced6', frame: '#5b6470',
   ink: '#1d2025', ink2: '#4f5661', ink3: '#6b727d',
   sel: '#fdf0d5', selEdge: '#c99a45', rel: '#f6f8fb',
@@ -50,10 +50,14 @@ function starColumn(s, o, cx, top, fs, c) {
   }
   const di = o.d ? o.d.mutagen.indexOf(s.name) : -1;
   const yi = o.y ? o.y.mutagen.indexOf(s.name) : -1;
+  const mi = o.m ? o.m.mutagen.indexOf(s.name) : -1;
+  const ddi = o.dd ? o.dd.mutagen.indexOf(s.name) : -1;
   const badges = [];
   if (s.mutagen) badges.push([s.mutagen, c.cNatal]);
   if (di >= 0) badges.push([MUT[di], c.cDec]);
   if (yi >= 0) badges.push([MUT[yi], c.cYear]);
+  if (mi >= 0) badges.push([MUT[mi], c.cMonth]);
+  if (ddi >= 0) badges.push([MUT[ddi], c.cDay]);
   const bs = fs * 0.94;
   for (const [ch, bg] of badges) {
     y += fs2 * 0.15;
@@ -95,16 +99,21 @@ function palaceInner(p, o, selected, c) {
   let y = nameY;
   const dn = o.d?.shortNames[i];
   const yn = o.y?.shortNames[i];
-  if (dn || yn) {
+  const mn = o.m?.shortNames[i];
+  const ddn = o.dd?.shortNames[i];
+  if (dn || yn || mn || ddn) {
     let x = fmRight;
-    for (const [str, fill] of [[dn, c.cDec], [yn, c.cYear]]) {
+    for (const [str, fill] of [[dn, c.cDec], [yn, c.cYear], [mn, c.cMonth], [ddn, c.cDay]]) {
       if (!str) continue;
       out += text(x, nameY, str, { size: pnFs, fill, weight: 600, anchor: 'end' });
       x -= [...str].length * pnFs + 10;
     }
     y = nameY - pnFs * 1.05;
   }
-  const tags = [yn === '流命' ? ['流年命宮', c.cYear] : null, dn === '大命' ? ['大限命宮', c.cDec] : null].filter(Boolean);
+  const tags = [
+    ddn === '日命' ? ['流日命宮', c.cDay] : null, mn === '月命' ? ['流月命宮', c.cMonth] : null,
+    yn === '流命' ? ['流年命宮', c.cYear] : null, dn === '大命' ? ['大限命宮', c.cDec] : null,
+  ].filter(Boolean);
   const tFs = B * 0.013;
   for (const [str, fill] of tags) {
     const w = [...str].length * tFs + 10;
@@ -115,7 +124,9 @@ function palaceInner(p, o, selected, c) {
   }
   const df = o.d ? visibleFlowStars(o.d.stars[i], 'decadal', { showAll: o.showAll }) : [];
   const yf = o.y ? visibleFlowStars(o.y.stars[i], 'yearly', { showAll: o.showAll }) : [];
-  const cols = [...yf.map((s) => [s, c.cYear]), ...df.map((s) => [s, c.cDec])];
+  const mf = o.m ? visibleFlowStars(o.m.stars[i], 'monthly', { showAll: o.showAll }) : [];
+  const ddf = o.dd ? visibleFlowStars(o.dd.stars[i], 'daily', { showAll: o.showAll }) : [];
+  const cols = [...ddf.map((s) => [s, c.cDay]), ...mf.map((s) => [s, c.cMonth]), ...yf.map((s) => [s, c.cYear]), ...df.map((s) => [s, c.cDec])];
   if (cols.length) {
     const avail = fmRight - 8;
     const fFs = Math.min(B * 0.02, avail / (cols.length * 1.1));
@@ -179,11 +190,11 @@ function centerSvg(c, input, selected, hideBirth, col) {
 }
 
 export function boardSvg({
-  chart, input, decadal = null, yearly = null, selectedPalace = null, showAllFlow = false,
+  chart, input, decadal = null, yearly = null, monthly = null, daily = null, selectedPalace = null, showAllFlow = false,
   hideBirth = false, colors = DEFAULT_COLORS, size = 1600, today = '',
 }) {
   const col = { ...DEFAULT_COLORS, ...colors };
-  const o = { d: decadal, y: yearly, showAll: !!showAllFlow };
+  const o = { d: decadal, y: yearly, m: monthly, dd: daily, showAll: !!showAllFlow };
   const sel = selectedPalace;
   let cells = '';
   for (const p of chart.palaces) {
