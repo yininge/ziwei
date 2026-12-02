@@ -6,7 +6,7 @@ import { GRID } from './layout.js';
 
 // 值對應 style.css :root（B 冷白 token）
 export const DEFAULT_COLORS = {
-  cMajor: '#c62828', cMinor: '#7b2fa0', cAdj: '#4a6f9c', cNatal: '#c62828', cDec: '#1b7d46', cYear: '#1f5fbf', cMonth: '#0f7f8a', cDay: '#c2651a',
+  cMajor: '#c62828', cMinor: '#7b2fa0', cAdj: '#4a6f9c', cNatal: '#c62828', cDec: '#1b7d46', cYear: '#1f5fbf', cMonth: '#e07b1a', cDay: '#8e44ad',
   cell: '#ffffff', center: '#f7f8fa', grid: '#c9ced6', frame: '#5b6470',
   ink: '#1d2025', ink2: '#4f5661', ink3: '#6b727d',
   sel: '#fdf0d5', selEdge: '#c99a45', rel: '#f6f8fb',

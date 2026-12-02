@@ -47,6 +47,6 @@ test('特殊字元會 escape', () => {
 
 test('流月流日：帶 monthly + daily 出現新層色', () => {
   const s = boardSvg({ ...base(), yearly: engine.yearlyOverlay(chart, 2026), monthly: engine.monthlyOverlay(chart, 2026, 3), daily: engine.dailyOverlay(chart, 2026, 3, 5) });
-  assert.ok(s.includes('#0f7f8a') && s.includes('#c2651a'));
+  assert.ok(s.includes('#e07b1a') && s.includes('#8e44ad'));
   assert.ok(s.includes('流月命宮') && s.includes('流日命宮'));
 });

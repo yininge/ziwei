@@ -143,3 +143,32 @@ test('流月流日流曜白名單與 memo', () => {
   assert.equal(monthlyOverlay(c, 2026, 3), monthlyOverlay(c, 2026, 3));
   assert.equal(dailyOverlay(c, 2026, 3, 5), dailyOverlay(c, 2026, 3, 5));
 });
+
+// 流月流日唯一的外部對照：文墨天機截圖（test/golden/E_wenmo_2044.json 的 _source）
+test('流月流日對文墨天機截圖（E，2044 甲子 四月己巳 初六壬子）', () => {
+  const g = golden('E_wenmo_2044');
+  const c = chart({ ...g.input, leap: false, fixLeap: true });
+  const d = decadalOverlay(c, c.decadals.find((x) => x.branch === g.decadalBranch).order);
+  const y = yearlyOverlay(c, g.year);
+  const m = monthlyOverlay(c, g.year, g.month);
+  const dd = dailyOverlay(c, g.year, g.month, g.day);
+  assert.equal(y.stem + y.branch, g.yearGz);
+  assert.equal(y.nominalAge, g.nominalAge);
+  assert.equal(m.stem + m.branch, g.monthGz);
+  assert.equal(dd.stem + dd.branch, g.dayGz);
+  assert.equal(dd.solarDate, g.daySolar);
+  assert.deepEqual(Array.from({ length: 12 }, (_, i) => { const o = monthlyOverlay(c, g.year, i + 1); return o.stem + o.branch; }), g.months);
+  assert.deepEqual(m.mutagen, g.monthMutagen);
+  assert.deepEqual(dd.mutagen, g.dayMutagen);
+  const sorted = (a) => [...a].sort();
+  for (const p of c.palaces) {
+    const e = g.palaces[p.branch];
+    assert.equal(p.name, e.name, p.branch);
+    assert.equal(d.shortNames[p.index], e.d, p.branch);
+    assert.equal(y.shortNames[p.index], e.y.replace('年', '流'), p.branch); // 文墨叫 年X，我們照老師叫 流X
+    assert.equal(m.shortNames[p.index], e.m, p.branch);
+    assert.equal(dd.shortNames[p.index], e.dd, p.branch);
+    assert.deepEqual(sorted(m.stars[p.index]), sorted(e.mStars), `${p.branch} 月曜`);
+    assert.deepEqual(sorted(dd.stars[p.index]), sorted(e.ddStars), `${p.branch} 日曜`);
+  }
+});
