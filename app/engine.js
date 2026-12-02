@@ -34,16 +34,30 @@ export function visibleFlowStars(names, scope, { showAll = false } = {}) {
   return scope === 'decadal' ? list.map((n) => (n.startsWith('運') ? '大' + n.slice(1) : n)) : list;
 }
 
-// 該年虛歲落在哪個大限（1..12）；太小或太老、或排不出該年 → null
+// 該年落在哪個大限（1..12）；照老師網站的實歲算法：年份 = 出生年 + range[0] + k（跟流年列同一套），
+// 不用 iztro 的虛歲（會差一年：2027 虛歲算五限，老師的四限列卻是 2018–2027）。太小或太老 → null
 export function decadalOrderForYear(c, year) {
-  let age;
-  try {
-    age = c._raw.horoscope(`${year}-07-01`).age.nominalAge;
-  } catch {
-    return null;
-  }
-  const d = c.decadals.find((x) => age >= x.range[0] && age <= x.range[1]);
+  const d = c.decadals.find((x) => year >= c.birthYear + x.range[0] && year <= c.birthYear + x.range[1]);
   return d ? d.order : null;
+}
+
+// 大限 ↔ 流年連動（照老師網站）：點流年 → 大限跟著該年；點大限 → 流年跳該限第一年；
+// 取消大限 → 流年流月流日一起清。v = {decadalOrder, year, month, day}（board 或問事的 view）。
+export function setYear(v, c, year) {
+  v.year = year;
+  v.day = null; // 換年保留月、清日
+  if (year == null) { v.month = null; return; }
+  if (c) v.decadalOrder = decadalOrderForYear(c, year) ?? v.decadalOrder;
+}
+export function pickYear(v, c, year) {
+  setYear(v, c, v.year === year ? null : year);
+}
+export function pickDecadal(v, c, order) {
+  if (v.decadalOrder === order) { v.decadalOrder = null; setYear(v, c, null); return; }
+  const d = c.decadals.find((x) => x.order === order);
+  if (!d) return;
+  v.decadalOrder = order;
+  setYear(v, c, c.birthYear + d.range[0]);
 }
 
 export function createEngine(iztro) {

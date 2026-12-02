@@ -1,4 +1,4 @@
-import { createEngine } from './engine.js';
+import { createEngine, setYear, pickYear, pickDecadal } from './engine.js';
 import { toTeacher, fromTeacher, detect } from './format.js';
 import { render, listHtml } from './render.js';
 import { boardSvg, DEFAULT_COLORS } from './boardSvg.js';
@@ -195,6 +195,10 @@ function overlaysOf(b) {
 }
 
 const boardEl = (el) => state.boards[Number(el.dataset.board)];
+const syncOthers = (b) => {
+  if (state.view !== 'compare' || !state.compare.syncYear) return;
+  state.boards.forEach((x) => { if (x !== b) setYear(x, x.chart, b.year); });
+};
 
 function download(name, obj) {
   const a = document.createElement('a');
@@ -275,23 +279,17 @@ const actions = {
     b.selectedPalace = b.selectedPalace === i ? null : i;
     draw();
   },
+  // 大限 ↔ 流年連動在 engine.pickDecadal / pickYear（照老師）；合盤「同步流年」時其他盤跟著換年
   decadal: (el) => {
     const b = boardEl(el);
-    const o = Number(el.dataset.order);
-    b.decadalOrder = b.decadalOrder === o ? null : o;
+    pickDecadal(b, b.chart, Number(el.dataset.order));
+    syncOthers(b);
     draw();
   },
   year: (el) => {
     const b = boardEl(el);
-    const y = Number(el.dataset.year);
-    const next = b.year === y ? null : y;
-    const set = (x) => {
-      x.year = next;
-      x.day = null; // 換年保留月、清日；取消選年連月一起清
-      if (next == null) x.month = null;
-    };
-    if (state.view === 'compare' && state.compare.syncYear) state.boards.forEach(set);
-    else set(b);
+    pickYear(b, b.chart, Number(el.dataset.year));
+    syncOthers(b);
     draw();
   },
   month: (el) => {

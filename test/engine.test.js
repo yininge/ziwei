@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { createEngine, timeIndexOf, visibleStars, visibleFlowStars, decadalOrderForYear } from '../app/engine.js';
+import { createEngine, timeIndexOf, visibleStars, visibleFlowStars, decadalOrderForYear, pickYear, pickDecadal } from '../app/engine.js';
 
 globalThis.self ??= globalThis;
 const iztro = createRequire(import.meta.url)('../vendor/iztro.min.js');
@@ -108,7 +108,8 @@ test('decadalOrderForYear', () => {
   const c = mk(golden('A_natal'));
   assert.equal(decadalOrderForYear(c, 2026), 4);
   assert.equal(decadalOrderForYear(c, 1995), 1);
-  assert.equal(decadalOrderForYear(c, 2027), 5);
+  assert.equal(decadalOrderForYear(c, 2027), 4); // 老師實歲：四限列 2018–2027
+  assert.equal(decadalOrderForYear(c, 2028), 5);
   assert.equal(decadalOrderForYear(c, 1985), null);
 });
 
@@ -171,4 +172,19 @@ test('流月流日對文墨天機截圖（E，2044 甲子 四月己巳 初六壬
     assert.deepEqual(sorted(m.stars[p.index]), sorted(e.mStars), `${p.branch} 月曜`);
     assert.deepEqual(sorted(dd.stars[p.index]), sorted(e.ddStars), `${p.branch} 日曜`);
   }
+});
+
+test('大限 ↔ 流年連動（照老師）', () => {
+  const c = mk(golden('A_natal'));
+  const v = { decadalOrder: null, year: null, month: 3, day: 5 };
+  pickYear(v, c, 2026);
+  assert.deepEqual(v, { decadalOrder: 4, year: 2026, month: 3, day: null }); // 大限跟著亮；換年保留月、清日
+  pickDecadal(v, c, 5);
+  assert.deepEqual(v, { decadalOrder: 5, year: 2028, month: 3, day: null }); // 流年跳該限第一年
+  pickDecadal(v, c, 5);
+  assert.deepEqual(v, { decadalOrder: null, year: null, month: null, day: null }); // 取消大限全清
+  pickYear(v, c, 2027);
+  assert.equal(v.decadalOrder, 4); // 2027 在四限列裡，不是五限
+  pickYear(v, c, 2027);
+  assert.deepEqual(v, { decadalOrder: 4, year: null, month: null, day: null }); // 取消流年：大限留著
 });
